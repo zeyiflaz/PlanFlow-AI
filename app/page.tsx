@@ -17,6 +17,9 @@ export default function Home() { // durum katmani
   const [dailyTasks, setDailyTasks] = useState<any[]>([])
   const [userContext, setUserContext] = useState('')
   
+  // MOBİL MENÜ DURUMU
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
   // --- MODALLAR ---
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isCatModalOpen, setIsCatModalOpen] = useState(false)
@@ -68,7 +71,6 @@ export default function Home() { // durum katmani
   // --- ANTAKYA ÖZEL HAVA DURUMU ÇEKME ---
   const fetchAntakyaWeather = async () => {
     try {
-      // Hatay Antakya Koordinatları: 36.20, 36.16
       const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=36.20&longitude=36.16&daily=temperature_2m_max,weathercode&timezone=auto')
       const data = await res.json()
       const forecast = data.daily.time.map((t: string, i: number) => ({
@@ -185,16 +187,28 @@ export default function Home() { // durum katmani
   };
 
   return ( //style bloklari
-    <div className="relative flex min-h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans text-left">
+    <div className="relative flex flex-col md:flex-row min-h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans text-left">
       
       <div className="pointer-events-none absolute -left-20 -top-20 h-[600px] w-[600px] rounded-full bg-blue-600 opacity-20 blur-[150px]"></div>
       <div className="pointer-events-none absolute -bottom-20 -right-20 h-[600px] w-[600px] rounded-full bg-indigo-600 opacity-20 blur-[150px]"></div>
 
-      {/* SIDEBAR */}
-      <aside className="relative z-20 w-80 bg-white/5 backdrop-blur-2xl border-r border-white/10 p-8 flex flex-col">
-        <div className="mb-10">
-          <h2 className="text-3xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">PlanFlow</h2>
-          <p className="text-[10px] font-bold text-slate-500 uppercase mt-1">Professional Assistant</p>
+      {/* MOBIL SIDEBAR OVERLAY */}
+      {isSidebarOpen && (
+        <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[45] md:hidden"></div>
+      )}
+
+      {/* SIDEBAR (Responsive Update) */}
+      <aside className={`
+        fixed inset-y-0 left-0 z-[50] w-72 bg-slate-900/95 backdrop-blur-2xl border-r border-white/10 p-8 flex flex-col transition-transform duration-300
+        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        md:relative md:translate-x-0 md:w-80 md:bg-white/5
+      `}>
+        <div className="flex justify-between items-center mb-10">
+          <div>
+            <h2 className="text-3xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">PlanFlow</h2>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1">Professional Assistant</p>
+          </div>
+          <button onClick={() => setIsSidebarOpen(false)} className="md:hidden text-2xl text-slate-400">×</button>
         </div>
 
         <div className="mb-6 p-5 bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-3xl border border-green-500/20">
@@ -233,89 +247,114 @@ export default function Home() { // durum katmani
         <button onClick={() => supabase.auth.signOut().then(() => router.push('/login'))} className="mt-auto p-4 text-xs font-black text-red-400 border border-red-500/20 uppercase rounded-2xl">Güvenli Çıkış</button>
       </aside>
 
-      {/* MAIN CONTENT */}
-      <main className="relative z-10 flex-1 p-10 overflow-y-auto text-left">
+      {/* MAIN CONTENT (Responsive Update) */}
+      <main className="relative z-10 flex-1 p-4 md:p-10 overflow-y-auto text-left">
         <div className="max-w-6xl mx-auto">
-          <header className="flex justify-between items-center mb-10">
-            <div>
-              <h1 className="text-4xl font-black tracking-tight text-white mb-1">Operasyon Takvimi</h1>
-              <p className="text-slate-400 font-medium text-sm italic">
-                Etkinlik planı. <span className="ml-4 text-blue-400 not-italic font-bold">📍 Antakya: {weatherForecast[0]?.temp || '?'}°C - {weatherForecast[0]?.desc}</span>
-              </p>
+          <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+            <div className="flex items-center gap-4 w-full justify-between md:justify-start">
+              <button onClick={() => setIsSidebarOpen(true)} className="md:hidden p-3 bg-white/5 rounded-xl border border-white/10 text-blue-400">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+              </button>
+              <div>
+                <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white mb-1">Operasyon Takvimi</h1>
+                <p className="text-slate-400 font-medium text-xs md:text-sm italic">
+                  Etkinlik planı. <span className="block md:inline mt-1 md:mt-0 md:ml-4 text-blue-400 not-italic font-bold">📍 Antakya: {weatherForecast[0]?.temp || '?'}°C - {weatherForecast[0]?.desc}</span>
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <input type="month" onChange={handleJumpToDate} className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs font-bold text-blue-400 outline-none [color-scheme:dark]" />
-              <button onClick={openAIModal} className="px-6 py-3 bg-gradient-to-r from-blue-600/20 to-cyan-500/20 backdrop-blur-md border border-blue-500/30 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-lg active:scale-95 transition-all">✨ Akıllı Analiz</button>
+            <div className="flex items-center gap-3 w-full md:w-auto">
+              <input type="month" onChange={handleJumpToDate} className="flex-1 md:flex-none bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-bold text-blue-400 outline-none [color-scheme:dark]" />
+              <button onClick={openAIModal} className="flex-1 md:flex-none px-6 py-3 bg-gradient-to-r from-blue-600/20 to-cyan-500/20 border border-blue-500/30 rounded-2xl text-[10px] md:text-xs font-black text-white uppercase tracking-widest shadow-lg active:scale-95 transition-all">✨ Akıllı Analiz</button>
             </div>
           </header>
 
-          <div className="relative z-30 bg-white/5 backdrop-blur-xl p-8 rounded-[40px] shadow-2xl border border-white/10">
+          <div className="relative z-30 bg-white/5 backdrop-blur-xl p-4 md:p-8 rounded-[30px] md:rounded-[40px] shadow-2xl border border-white/10">
             <style jsx global>{`
               .fc { --fc-border-color: rgba(255,255,255,0.05); }
-              .fc .fc-toolbar-title { font-weight: 900; color: #fff; text-transform: capitalize; }
-              .fc .fc-button-primary { background: rgba(255,255,255,0.05) !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 12px !important; }
-              .fc-event { border: none !important; border-radius: 8px !important; font-weight: 700 !important; cursor: pointer !important; }
+              .fc .fc-toolbar-title { font-size: 1.1rem !important; font-weight: 900; color: #fff; text-transform: capitalize; }
+              @media (max-width: 768px) { .fc .fc-toolbar { flex-direction: column; gap: 1rem; } }
+              .fc .fc-button-primary { background: rgba(255,255,255,0.05) !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 12px !important; padding: 0.4rem 0.8rem !important; font-size: 0.8rem !important; }
+              .fc-event { border: none !important; border-radius: 6px !important; font-weight: 700 !important; font-size: 0.7rem !important; }
               .fc-popover { background: #0f172a !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 20px !important; z-index: 100 !important; }
             `}</style>
-            <FullCalendar ref={calendarRef} plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin]} initialView="dayGridMonth" locales={[trLocale]} locale="tr" headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listWeek' }} events={events} dateClick={handleDateClick} eventClick={handleEventClick} height="68vh" dayMaxEvents={2} displayEventTime={false} />
+            <FullCalendar 
+              ref={calendarRef} 
+              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin]} 
+              initialView="dayGridMonth" 
+              locales={[trLocale]} 
+              locale="tr" 
+              headerToolbar={{ 
+                left: 'prev,next today', 
+                center: 'title', 
+                right: 'dayGridMonth,listWeek' 
+              }} 
+              events={events} 
+              dateClick={handleDateClick} 
+              eventClick={handleEventClick} 
+              height="auto"
+              contentHeight="60vh"
+              dayMaxEvents={2} 
+              displayEventTime={false} 
+            />
           </div>
         </div>
       </main>
 
       {/* MODALLAR */}
       {(isAIModalOpen || isModalOpen || isDetailModalOpen || isCatModalOpen) && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-[100] p-6 text-left">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-[100] p-4 md:p-6 text-left overflow-y-auto">
           
           {isAIModalOpen && (
-            <div className="bg-white/10 backdrop-blur-3xl border border-blue-500/20 rounded-[40px] p-12 w-full max-w-2xl shadow-2xl">
-              <h2 className="text-3xl font-black text-white mb-8">✨ Akıllı Günlük Akış</h2>
-              <div className="min-h-[200px] max-h-[400px] overflow-y-auto pr-4 mb-8">
+            <div className="bg-slate-900 border border-blue-500/20 rounded-[30px] md:rounded-[40px] p-6 md:p-12 w-full max-w-2xl shadow-2xl my-auto">
+              <h2 className="text-xl md:text-3xl font-black text-white mb-6 md:mb-8">✨ Akıllı Günlük Akış</h2>
+              <div className="min-h-[150px] max-h-[300px] overflow-y-auto pr-4 mb-8">
                 {isAIPending ? (
-                  <div className="space-y-6"><p className="text-slate-300 font-medium text-left">Bugün takvime ek olarak yapmak istediğin bir şey var mı?</p><textarea placeholder="Örn: Akşam spora gideceğim..." value={userContext} onChange={(e) => setUserContext(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-white outline-none h-32 focus:ring-2 focus:ring-blue-500" /></div>
-                ) : isLoadingAI ? "Analiz ediliyor..." : aiResponse}
+                  <div className="space-y-4"><p className="text-sm md:text-slate-300 font-medium text-left">Eklemek istediğin özel bir not var mı?</p><textarea placeholder="Örn: Akşam spora gideceğim..." value={userContext} onChange={(e) => setUserContext(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-white outline-none h-24 text-sm focus:ring-2 focus:ring-blue-500" /></div>
+                ) : isLoadingAI ? <p className="text-center animate-pulse">Analiz ediliyor...</p> : <div className="text-sm md:text-base leading-relaxed">{aiResponse}</div>}
               </div>
-              <div className="flex gap-4">
-                <button onClick={() => setIsAIModalOpen(false)} className="flex-1 p-5 border border-white/10 rounded-2xl font-bold text-slate-400">Vazgeç</button>
-                {isAIPending ? <button onClick={runGeminiAnalysis} className="flex-1 p-5 bg-blue-600 text-white rounded-2xl font-black">Planla</button> : <button onClick={saveAITasksToDay} className="flex-1 p-5 bg-green-600 text-white rounded-2xl font-black">Kaydet</button>}
+              <div className="flex gap-3 md:gap-4">
+                <button onClick={() => setIsAIModalOpen(false)} className="flex-1 p-4 md:p-5 border border-white/10 rounded-2xl font-bold text-slate-400 text-xs md:text-base">Vazgeç</button>
+                {isAIPending ? <button onClick={runGeminiAnalysis} className="flex-1 p-4 md:p-5 bg-blue-600 text-white rounded-2xl font-black text-xs md:text-base">Planla</button> : <button onClick={saveAITasksToDay} className="flex-1 p-4 md:p-5 bg-green-600 text-white rounded-2xl font-black text-xs md:text-base">Kaydet</button>}
               </div>
             </div>
           )}
 
           {isModalOpen && (
-            <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-[32px] p-10 w-full max-w-md shadow-2xl text-left">
-              <div className="flex justify-between items-center mb-8">
-                <h2 className="text-2xl font-black text-white">İşlem Kaydı</h2>
-                <span className="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-xl text-[10px] font-black uppercase">📍 Antakya: {selectedDayWeather.desc}</span>
+            <div className="bg-slate-900 border border-white/20 rounded-[30px] p-6 md:p-10 w-full max-w-md shadow-2xl text-left my-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-black text-white">İşlem Kaydı</h2>
+                <span className="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-xl text-[9px] font-black uppercase">📍 {selectedDayWeather.desc}</span>
               </div>
-              <div className="space-y-6">
-                <input className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:ring-2 focus:ring-blue-500" placeholder="Başlık..." onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
-                <div className="flex gap-4">
-                  <input type="time" className="flex-1 p-4 bg-white/5 border border-white/10 rounded-2xl text-white [color-scheme:dark]" value={newEvent.time} onChange={(e) => setNewEvent({...newEvent, time: e.target.value})} />
-                  <input type="number" placeholder="Ücret (₺)" className="flex-1 p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none" onChange={(e) => setNewEvent({...newEvent, price: Number(e.target.value)})} />
+              <div className="space-y-4">
+                <input className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none text-sm" placeholder="Başlık..." onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
+                <div className="flex gap-3">
+                  <input type="time" className="flex-1 p-4 bg-white/5 border border-white/10 rounded-2xl text-white [color-scheme:dark] text-sm" value={newEvent.time} onChange={(e) => setNewEvent({...newEvent, time: e.target.value})} />
+                  <input type="number" placeholder="Ücret" className="flex-1 p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none text-sm" onChange={(e) => setNewEvent({...newEvent, price: Number(e.target.value)})} />
                 </div>
-                <textarea rows={2} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white shadow-inner" placeholder="Notlar..." onChange={(e) => setNewEvent({...newEvent, description: e.target.value})} />
-                <select className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white" onChange={(e) => { const cat = categories.find(c => String(c.id) === String(e.target.value)); setNewEvent({...newEvent, color: cat?.color || '#3b82f6'}); }}>
-                  <option value="">Kategori Seçiniz</option>{categories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                <textarea rows={2} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white text-sm" placeholder="Notlar..." onChange={(e) => setNewEvent({...newEvent, description: e.target.value})} />
+                <select className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white text-sm outline-none" onChange={(e) => { const cat = categories.find(c => String(c.id) === String(e.target.value)); setNewEvent({...newEvent, color: cat?.color || '#3b82f6'}); }}>
+                  <option value="" className="bg-slate-900">Kategori Seçiniz</option>
+                  {categories.map(cat => <option key={cat.id} value={cat.id} className="bg-slate-900">{cat.name}</option>)}
                 </select>
-                <div className="flex gap-4 pt-4"><button onClick={() => setIsModalOpen(false)} className="flex-1 font-bold text-slate-400">İptal</button><button onClick={saveEvent} className="flex-1 p-4 bg-blue-600 text-white rounded-2xl font-black shadow-lg">Kaydet</button></div>
+                <div className="flex gap-3 pt-4"><button onClick={() => setIsModalOpen(false)} className="flex-1 font-bold text-slate-400 text-xs">İptal</button><button onClick={saveEvent} className="flex-1 p-4 bg-blue-600 text-white rounded-2xl font-black text-xs shadow-lg">Kaydet</button></div>
               </div>
             </div>
           )}
 
           {isDetailModalOpen && selectedEvent && (
-            <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-[32px] p-10 w-full max-w-md shadow-2xl text-left">
-              <h2 className="text-2xl font-black text-white mb-2">{selectedEvent.title}</h2>
+            <div className="bg-slate-900 border border-white/20 rounded-[30px] p-6 md:p-10 w-full max-w-md shadow-2xl text-left my-auto">
+              <h2 className="text-xl font-black text-white mb-2">{selectedEvent.title}</h2>
               <div className="flex justify-between items-center mb-6">
-                <p className="text-blue-400 font-bold">{selectedEvent.start}</p>
-                <p className="bg-green-500/20 text-green-400 px-3 py-1 rounded-lg font-black">{selectedEvent.price || 0} ₺</p>
+                <p className="text-blue-400 font-bold text-xs">{selectedEvent.start}</p>
+                <p className="bg-green-500/20 text-green-400 px-3 py-1 rounded-lg font-black text-xs">{selectedEvent.price || 0} ₺</p>
               </div>
-              <div className="mb-10 text-left">
+              <div className="mb-8">
                 {isEditingDesc ? (
-                  <textarea className="w-full p-4 bg-white/5 border border-blue-500/30 rounded-2xl text-white text-sm" rows={4} value={tempDescription} onChange={(e) => setTempDescription(e.target.value)} />
-                ) : (<p className="text-slate-300 bg-white/5 p-4 rounded-2xl italic">{selectedEvent.description || "Not yok."}</p>)}
-                <button onClick={() => isEditingDesc ? updateDescription() : setIsEditingDesc(true)} className="text-[10px] text-blue-400 mt-2 font-bold uppercase">{isEditingDesc ? "Güncelle" : "Düzenle"}</button>
+                  <textarea className="w-full p-4 bg-white/5 border border-blue-500/30 rounded-2xl text-white text-xs" rows={4} value={tempDescription} onChange={(e) => setTempDescription(e.target.value)} />
+                ) : (<p className="text-slate-300 bg-white/5 p-4 rounded-2xl italic text-xs">{selectedEvent.description || "Not yok."}</p>)}
+                <button onClick={() => isEditingDesc ? updateDescription() : setIsEditingDesc(true)} className="text-[9px] text-blue-400 mt-2 font-bold uppercase">{isEditingDesc ? "Güncelle" : "Düzenle"}</button>
               </div>
-              <div className="flex gap-4 border-t border-white/5 pt-6"><button onClick={() => setIsDetailModalOpen(false)} className="flex-1 font-bold text-slate-400">Kapat</button><button onClick={deleteSelectedEvent} className="p-4 px-6 bg-red-500/10 text-red-400 rounded-2xl active:scale-95">Sil</button></div>
+              <div className="flex gap-3 border-t border-white/5 pt-6"><button onClick={() => setIsDetailModalOpen(false)} className="flex-1 font-bold text-slate-400 text-xs">Kapat</button><button onClick={deleteSelectedEvent} className="p-4 px-6 bg-red-500/10 text-red-400 rounded-2xl active:scale-95 text-xs">Sil</button></div>
             </div>
           )}
         </div>
